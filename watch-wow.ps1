@@ -7,10 +7,38 @@ param(
 )
 
 # ============================================
-# === 雷神加速器配置 (请填写) ===
+# === 雷神加速器配置 (从文件读取) ===
 # ============================================
-$leigodUsername = ""     # 雷神账号（手机号）
-$leigodPassword = ""     # 雷神密码（明文）
+$configFile = Join-Path $PSScriptRoot "watch-wow.config.json"
+$leigodUsername = ""
+$leigodPassword = ""
+
+if (Test-Path $configFile) {
+    try {
+        $config = Get-Content $configFile -Raw -Encoding UTF8 | ConvertFrom-Json
+        $leigodUsername = $config.leigod_username
+        $leigodPassword = $config.leigod_password
+    }
+    catch {
+        Write-Host "WARNING: Failed to parse config file: $_" -ForegroundColor Yellow
+    }
+} else {
+    # Create template config file on first run
+    $exampleConfig = @"
+{
+    "leigod_username": "",
+    "leigod_password": ""
+}
+"@
+    try {
+        Set-Content -Path $configFile -Value $exampleConfig -Encoding UTF8
+        Write-Host "Config file created: $configFile" -ForegroundColor Cyan
+        Write-Host "Please edit it and fill in your Leigod credentials." -ForegroundColor Cyan
+    }
+    catch {
+        Write-Host "WARNING: Could not create config file at $configFile" -ForegroundColor Yellow
+    }
+}
 # ============================================
 
 $acceleratorPath = "D:\LeiGod_Acc\leigod_launcher.exe"
@@ -197,7 +225,7 @@ if ($leigodUsername -and $leigodPassword) {
     Invoke-LeigodLogin | Out-Null
 } else {
     Write-Host "WARNING: Leigod credentials not configured." -ForegroundColor Yellow
-    Write-Host "Auto-pause will not work. Please edit the script and fill in `$leigodUsername and `$leigodPassword." -ForegroundColor Yellow
+    Write-Host "Auto-pause will not work. Please edit: $configFile" -ForegroundColor Yellow
 }
 
 Write-Host "Press Ctrl+C to stop monitoring"
